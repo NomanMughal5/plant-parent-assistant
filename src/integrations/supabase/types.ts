@@ -140,6 +140,18 @@ export type Database = {
           },
         ]
       }
+      owner_access: {
+        Row: {
+          email: string
+        }
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       plants: {
         Row: {
           acquired_on: string | null
@@ -206,6 +218,27 @@ export type Database = {
           soil_type?: string | null
           sunlight?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          display_name: string
+          id: string
+          preferences: Json
+        }
+        Insert: {
+          avatar_url?: string | null
+          display_name?: string
+          id: string
+          preferences?: Json
+        }
+        Update: {
+          avatar_url?: string | null
+          display_name?: string
+          id?: string
+          preferences?: Json
         }
         Relationships: []
       }
@@ -329,7 +362,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_plant_owner: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

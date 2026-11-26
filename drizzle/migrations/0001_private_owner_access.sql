@@ -1,0 +1,12 @@
+CREATE TABLE public.owner_access (email text primary key);
+GRANT SELECT ON public.owner_access TO authenticated;
+GRANT ALL ON public.owner_access TO service_role;
+ALTER TABLE public.owner_access ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_access_read ON public.owner_access FOR SELECT TO authenticated USING (email = (SELECT email FROM auth.users WHERE id=auth.uid()));
+CREATE FUNCTION public.is_plant_owner() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS (SELECT 1 FROM public.owner_access a JOIN auth.users u ON lower(a.email)=lower(u.email) WHERE u.id=auth.uid() AND u.email_confirmed_at IS NOT NULL) $$;
+REVOKE ALL ON FUNCTION public.is_plant_owner() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_plant_owner() TO authenticated;
+DO $$ DECLARE t text; BEGIN FOREACH t IN ARRAY ARRAY['plants','tasks','activities','scans','health_issues','growth_entries','settings'] LOOP EXECUTE format('CREATE POLICY owner_only ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (public.is_plant_owner()) WITH CHECK (public.is_plant_owner())',t); END LOOP; END $$;
+CREATE POLICY photos_select ON storage.objects FOR SELECT TO authenticated USING (bucket_id='plant-photos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.is_plant_owner());
+CREATE POLICY photos_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='plant-photos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.is_plant_owner());
+CREATE POLICY photos_delete ON storage.objects FOR DELETE TO authenticated USING (bucket_id='plant-photos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.is_plant_owner());

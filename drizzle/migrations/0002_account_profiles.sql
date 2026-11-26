@@ -1,0 +1,10 @@
+CREATE OR REPLACE FUNCTION public.is_plant_owner() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT auth.uid() IS NOT NULL $$;
+DROP POLICY owner_access_read ON public.owner_access;
+CREATE POLICY owner_access_read ON public.owner_access FOR SELECT TO authenticated USING (false);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text NOT NULL DEFAULT 'Plant parent', avatar_url text, preferences jsonb NOT NULL DEFAULT '{}');
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_profile ON public.profiles FOR ALL TO authenticated USING (id=auth.uid()) WITH CHECK (id=auth.uid());
+CREATE FUNCTION public.create_plant_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN INSERT INTO public.profiles(id) VALUES(NEW.id); RETURN NEW; END $$;
+CREATE TRIGGER create_plant_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.create_plant_profile();
