@@ -19,3 +19,25 @@ export async function uploadPhoto(dataUrl:string){
  const r=await supabase.storage.from('plant-photos').upload(path,blob,{contentType:'image/jpeg'}); if(r.error) throw r.error; return path;
 }
 export async function photoUrl(path:string){if(path.startsWith('data:')||path.startsWith('http')||path.startsWith('/')) return path; const r=await supabase.storage.from('plant-photos').createSignedUrl(path,3600); return r.data?.signedUrl??'';}
+import { suggestSchedule, nextDue } from './care';
+import { findSpecies } from './species';
+export async function createPlant(input: PlantInput) {
+  const { data, error } = await supabase.from('plants').insert(input).select().single();
+  if (error) throw error;
+  const sp = findSpecies(input.scientific_name) ?? findSpecies(input.common_name);
+  const sched = suggestSchedule({ waterDays: sp?.waterDays ?? 7, environment: input.environment ?? 'indoor', potSize: input.pot_size, drainage: input.drainage, month: new Date().getMonth() });
+  await supabase.from('tasks').insert(sched.map((t) => ({ plant_id: data.id, title: t.title, type: t.type, due_date: dayAfter(t.inDays), recurrence_days: t.recurrenceDays })));
+  await supabase.from('activities').insert({ plant_id: data.id, type: 'added', note: 'Plant added to collection' });
+  return data;
+}
+export async function completeTask(t: Task) {
+  const { error } = await supabase.from('tasks').update({ completed_at: new Date().toISOString() }).eq('id', t.id);
+  if (error) throw error;
+  if (t.recurrence_days) await supabase.from('tasks').insert({ plant_id: t.plant_id, title: t.title, type: t.type, priority: t.priority, recurrence_days: t.recurrence_days, due_date: nextDue(t.due_date, t.recurrence_days) });
+  await supabase.from('activities').insert({ plant_id: t.plant_id, type: t.type, note: `Completed: ${t.title}` });
+  if (t.plant_id && (t.type === 'watering' || t.type === 'soil_check')) await supabase.from('plants').update({ last_watered: today() }).eq('id', t.plant_id);
+}
+export async function logActivity(plant_id: string, type: string, note: string) {
+  const { error } = await supabase.from('activities').insert({ plant_id, type, note });
+  if (error) throw error;
+}
