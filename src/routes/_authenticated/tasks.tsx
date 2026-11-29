@@ -22,7 +22,7 @@ function Tasks() {
   const list = all.filter((t) => taskStatus(t.due_date, !!t.completed_at) === tab);
   const name = (id: string | null) => data?.plants.find((p) => p.id === id)?.nickname ?? 'General';
   async function upd(t: Task, v: Partial<Task>) { const { error } = await supabase.from('tasks').update(v).eq('id', t.id); if (error) toast.error(error.message); refresh(); }
-  async function add() { if (!n.title) return toast.error('Name the task'); const { error } = await supabase.from('tasks').insert({ ...n, plant_id: n.plant_id || null, recurrence_days: n.recurrence_days ? Number(n.recurrence_days) : null }); if (error) return toast.error(error.message); setN({ ...n, title: '' }); refresh(); toast.success('Task added'); }
+  async function add() { if (!n.title) { toast.error('Name the task'); return; } const { error } = await supabase.from('tasks').insert({ ...n, plant_id: n.plant_id || null, recurrence_days: n.recurrence_days ? Number(n.recurrence_days) : null }); if (error) { toast.error(error.message); return; } setN({ ...n, title: '' }); refresh(); toast.success('Task added'); }
   const days = view === 'day' ? 1 : view === 'week' ? 7 : 30;
   const cal = Array.from({ length: days }, (_, i) => dayAfter(i));
   return <div className="mx-auto max-w-[1500px] px-4 py-8 md:px-8">

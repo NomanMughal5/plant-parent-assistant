@@ -9,6 +9,9 @@ export type PlantCareInput = {
 };
 
 export type SuggestedTask = { type: string; title: string; inDays: number; recurrenceDays: number };
+export const recordsWatering = (type:string) => type === 'watering';
+export const displayTemperature = (c:number,unit:string) => `${Math.round(unit === 'F' ? c*9/5+32 : c)}°${unit === 'F' ? 'F' : 'C'}`;
+export const displayHeight = (cm:number,unit:string) => unit === 'in' ? `${(cm/2.54).toFixed(1)} in` : `${cm} cm`;
 
 export function soilCheckInterval(i: PlantCareInput): number {
   let d = i.waterDays;

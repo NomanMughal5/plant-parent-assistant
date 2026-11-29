@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Keep protected content under the pathless authenticated layout; the session is browser-held, so the layout is client-only.
+- Store photos in private storage with per-user paths; create signed URLs only for the current account's images.
+- Keep care rules in pure TypeScript and test them separately; a soil check must not record watering.
+- Keep AI vision calls in authenticated server functions; never ship AI credentials to the browser.
+- Keep library species separate from owned plants; library information is reference material, not recorded measurements.

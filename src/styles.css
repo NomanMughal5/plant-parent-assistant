@@ -128,6 +128,9 @@
 
 /* Light surface scope: paper pages (plant detail) flip text tokens */
 .surface-light {
+  --background: var(--paper);
+  --secondary: oklch(0.9 0.008 130);
+  --secondary-foreground: var(--paper-foreground);
   --foreground: var(--paper-foreground);
   --card-foreground: var(--paper-foreground);
   --muted-foreground: oklch(0.5 0.015 150);
@@ -135,6 +138,7 @@
   --input: oklch(0.2 0.01 150 / 14%);
   color: var(--paper-foreground);
 }
+.surface-light .bg-ink { color: var(--paper); }
 
 @utility glass {
   background: oklch(0.21 0.01 150 / 55%);

@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { soilCheckInterval, taskStatus, suggestSchedule } from "./care";
+import { soilCheckInterval, taskStatus, suggestSchedule, recordsWatering, displayTemperature, displayHeight } from "./care";
 
 describe("care rules", () => {
+  it('soil checks never record watering',()=>{expect(recordsWatering('soil_check')).toBe(false);expect(recordsWatering('watering')).toBe(true);});
+  it('respects Fahrenheit preferences',()=>{expect(displayTemperature(20,'F')).toBe('68°F');});
+  it('respects inch preferences',()=>{expect(displayHeight(25.4,'in')).toBe('10.0 in');});
   it("winter stretches soil checks by 1.5x", () => {
     expect(soilCheckInterval({ waterDays: 8, environment: "indoor", month: 0 })).toBe(12);
   });

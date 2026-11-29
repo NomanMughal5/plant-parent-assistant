@@ -5,6 +5,7 @@ import { Bell, Search, Settings, LogOut, Sprout, LayoutGrid, Leaf, ScanLine, Boo
 import { supabase } from '@/integrations/supabase/client';
 import { collectionQuery, today } from '@/lib/plant-data';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
 
 const NAV = [
   ['/dashboard', 'Dashboard', LayoutGrid], ['/plants', 'My Plants', Leaf], ['/scanner', 'Scanner', ScanLine], ['/encyclopedia', 'Encyclopedia', BookOpen],
@@ -17,7 +18,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const { data } = useQuery(collectionQuery);
   const [q, setQ] = useState('');
-  const due = (data?.tasks ?? []).filter((t) => !t.completed_at && t.due_date <= today());
+  const preferences = data?.profile?.preferences as {notifyTasks?:boolean} | undefined;
+  const due = preferences?.notifyTasks === false ? [] : (data?.tasks ?? []).filter((t) => !t.completed_at && t.due_date <= today());
   async function signOut() {
     await qc.cancelQueries(); qc.clear();
     await supabase.auth.signOut();
@@ -27,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen pb-24 md:pb-0">
       <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-6">
         <div className="glass mx-auto flex max-w-[1500px] items-center gap-3 rounded-full px-4 py-2">
-          <Link to="/dashboard" className="flex items-center gap-2 pr-2 font-display text-sm"><Sprout className="size-5 text-lime" /> <span className="hidden sm:inline">VERDANT</span></Link>
+          <Link to="/dashboard" className="flex items-center gap-2 pr-2 font-display text-sm"><Sprout className="size-5 text-lime" /> <span className="hidden xl:inline">Plant Parent</span></Link>
           <nav className="no-scrollbar hidden flex-1 items-center gap-1 overflow-x-auto lg:flex">
             {NAV.map(([to, label]) => (
               <Link key={to} to={to} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs transition-colors ${path.startsWith(to) ? 'bg-lime text-lime-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{label}</Link>
@@ -52,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/settings" className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-botanic text-xs text-lime-foreground" aria-label="Profile">
             {data?.profile?.avatar_url ? <img src={data.profile.avatar_url} alt="" className="size-full object-cover" /> : (data?.profile?.display_name ?? 'P').slice(0, 1)}
           </Link>
-          <button onClick={signOut} className="hidden rounded-full p-2 hover:bg-secondary md:block" aria-label="Sign out"><LogOut className="size-4" /></button>
+          <Button variant="ghost" size="icon" onClick={signOut} title="Sign out" aria-label="Sign out"><LogOut className="size-4" /></Button>
         </div>
       </header>
       <main className="pt-20">{children}</main>

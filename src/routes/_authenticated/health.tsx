@@ -17,7 +17,7 @@ function Health() {
   const plants = data?.plants.filter((p) => !p.archived) ?? [];
   const dist = Object.keys(COLORS).map((k) => ({ name: k, value: plants.filter((p) => p.health === k).length }));
   const refresh = () => qc.invalidateQueries({ queryKey: ['collection'] });
-  async function add() { if (!n.title || !n.plant_id) return toast.error('Pick a plant and describe the issue'); const { error } = await supabase.from('health_issues').insert({ ...n, recheck_on: n.recheck_on || null }); if (error) return toast.error(error.message); await supabase.from('plants').update({ health: 'attention' }).eq('id', n.plant_id); setN({ title: '', plant_id: '', treatment: '', recheck_on: '' }); refresh(); }
+  async function add() { if (!n.title || !n.plant_id) { toast.error('Pick a plant and describe the issue'); return; } const { error } = await supabase.from('health_issues').insert({ ...n, recheck_on: n.recheck_on || null }); if (error) { toast.error(error.message); return; } await supabase.from('plants').update({ health: 'attention' }).eq('id', n.plant_id); setN({ title: '', plant_id: '', treatment: '', recheck_on: '' }); refresh(); }
   async function note(id: string, prev: string | null) { const t = prompt('Progress update'); if (!t) return; await supabase.from('health_issues').update({ notes: `${prev ? prev + '\n' : ''}${new Date().toLocaleDateString()}: ${t}` }).eq('id', id); refresh(); }
   async function resolve(id: string, plantId: string | null) { await supabase.from('health_issues').update({ status: 'resolved' }).eq('id', id); if (plantId) await supabase.from('plants').update({ health: 'monitoring' }).eq('id', plantId); refresh(); }
   const name = (id: string | null) => plants.find((p) => p.id === id)?.nickname ?? '—';

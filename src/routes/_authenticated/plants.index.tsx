@@ -12,7 +12,7 @@ import { PlantForm } from '@/components/app/plant-form';
 import { Link } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_authenticated/plants/')({
-  validateSearch: (s: Record<string, unknown>) => ({ q: typeof s['q'] === 'string' ? s['q'] : undefined }),
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s['q'] === 'string' ? {q:s['q']} : {}),
   head: () => meta('My Plants', 'Your personal plant collection.'),
   component: Plants,
 });
@@ -34,7 +34,7 @@ function Plants() {
     .sort((a, b) => sort === 'name' ? a.nickname.localeCompare(b.nickname) : sort === 'old' ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at));
   async function act(id: string, kind: 'archive' | 'delete', value = true) {
     const r = kind === 'delete' ? await supabase.from('plants').delete().eq('id', id) : await supabase.from('plants').update({ archived: value }).eq('id', id);
-    if (r.error) return toast.error(r.error.message);
+    if (r.error) { toast.error(r.error.message); return; }
     qc.invalidateQueries({ queryKey: ['collection'] }); toast.success(kind === 'delete' ? 'Plant deleted' : value ? 'Archived' : 'Restored');
   }
   return (

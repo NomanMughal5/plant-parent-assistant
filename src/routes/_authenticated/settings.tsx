@@ -20,10 +20,10 @@ function Settings() {
   async function save() {
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
     let geo = { latitude: data?.settings?.latitude ?? null, longitude: data?.settings?.longitude ?? null, city };
-    if (city && city !== data?.settings?.city) { const g = await geocode(city); if (!g) return toast.error('City not found'); geo = { latitude: g.latitude, longitude: g.longitude, city: g.name }; }
+    if (city && city !== data?.settings?.city) { const g = await geocode(city); if (!g) { toast.error('City not found'); return; } geo = { latitude: g.latitude, longitude: g.longitude, city: g.name }; }
     const a = await supabase.from('profiles').upsert({ id: u.user.id, display_name: name || 'Plant parent', avatar_url: avatar, preferences: prefs });
     const b = await supabase.from('settings').upsert({ user_id: u.user.id, ...geo, temp_unit: temp, length_unit: len, locations: locs });
-    if (a.error || b.error) return toast.error((a.error ?? b.error)!.message);
+    if (a.error || b.error) { toast.error(a.error?.message ?? b.error?.message ?? 'Unable to save'); return; }
     qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Settings saved');
   }
   function exportData() { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `plant-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); }

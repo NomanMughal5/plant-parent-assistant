@@ -19,14 +19,14 @@ export function PlantForm({ plant, preset, trigger, locations = [] }: { plant?: 
   const [f, setF] = useState<PlantInput>(() => ({ nickname: '', environment: 'indoor', health: 'unassessed', drainage: true, ...preset, ...plant }));
   const [busy, setBusy] = useState(false);
   const set = (k: keyof PlantInput, v: unknown) => setF((s) => ({ ...s, [k]: v }));
-  const preview = suggestSchedule({ waterDays: SPECIES.find((s) => s.scientific === f.scientific_name)?.waterDays ?? 7, environment: f.environment ?? 'indoor', potSize: f.pot_size, drainage: f.drainage, month: new Date().getMonth() });
+  const preview = suggestSchedule({ waterDays: SPECIES.find((s) => s.scientific === f.scientific_name)?.waterDays ?? 7, environment: f.environment ?? 'indoor', potSize: f.pot_size ?? null, drainage: f.drainage ?? null, month: new Date().getMonth() });
 
   async function pickPhoto(file?: File) {
     if (!file) return;
     try { set('photo_url', await uploadPhoto(await fileToDataUrl(file))); toast.success('Photo added'); } catch (e) { toast.error((e as Error).message); }
   }
   async function save() {
-    if (!f.nickname.trim()) return toast.error('Give your plant a nickname');
+    if (!f.nickname.trim()) { toast.error('Give your plant a nickname'); return; }
     setBusy(true);
     try {
       const { id, user_id, created_at, ...rest } = f as Plant;
