@@ -26,16 +26,19 @@ export async function createPlant(input: PlantInput) {
   if (error) throw error;
   const sp = findSpecies(input.scientific_name) ?? findSpecies(input.common_name);
   const sched = suggestSchedule({ waterDays: sp?.waterDays ?? 7, environment: input.environment ?? 'indoor', potSize: input.pot_size ?? null, drainage: input.drainage ?? null, month: new Date().getMonth() });
-  await supabase.from('tasks').insert(sched.map((t) => ({ plant_id: data.id, title: t.title, type: t.type, due_date: dayAfter(t.inDays), recurrence_days: t.recurrenceDays })));
-  await supabase.from('activities').insert({ plant_id: data.id, type: 'added', note: 'Plant added to collection' });
+  const tasks=await supabase.from('tasks').insert(sched.map((t) => ({ plant_id: data.id, title: t.title, type: t.type, due_date: dayAfter(t.inDays), recurrence_days: t.recurrenceDays })));
+  if(tasks.error) throw new Error(`Plant saved, but schedule could not be saved: ${tasks.error.message}`);
+  const activity=await supabase.from('activities').insert({ plant_id: data.id, type: 'added', note: 'Plant added to collection' });
+  if(activity.error) throw activity.error;
   return data;
 }
 export async function completeTask(t: Task) {
   const { error } = await supabase.from('tasks').update({ completed_at: new Date().toISOString() }).eq('id', t.id);
   if (error) throw error;
-  if (t.recurrence_days) await supabase.from('tasks').insert({ plant_id: t.plant_id, title: t.title, type: t.type, priority: t.priority, recurrence_days: t.recurrence_days, due_date: nextDue(t.due_date, t.recurrence_days) });
-  await supabase.from('activities').insert({ plant_id: t.plant_id, type: t.type, note: `Completed: ${t.title}` });
-  if (t.plant_id && recordsWatering(t.type)) await supabase.from('plants').update({ last_watered: today() }).eq('id', t.plant_id);
+  if (t.recurrence_days) {const next=await supabase.from('tasks').insert({ plant_id: t.plant_id, title: t.title, type: t.type, priority: t.priority, recurrence_days: t.recurrence_days, due_date: nextDue(t.due_date, t.recurrence_days) });if(next.error)throw next.error;}
+  const activity=await supabase.from('activities').insert({ plant_id: t.plant_id, type: t.type, note: `Completed: ${t.title}` });
+  if(activity.error)throw activity.error;
+  if (t.plant_id && recordsWatering(t.type)) {const plant=await supabase.from('plants').update({ last_watered: today() }).eq('id', t.plant_id);if(plant.error)throw plant.error;}
 }
 export async function logActivity(plant_id: string, type: string, note: string) {
   const { error } = await supabase.from('activities').insert({ plant_id, type, note });

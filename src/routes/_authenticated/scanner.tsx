@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Upload, X, ScanLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +24,8 @@ function Scanner() {
   const [result, setResult] = useState<Result | null>(null);
   const [target, setTarget] = useState('');
   const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  useEffect(()=>()=>{stream.current?.getTracks().forEach(t=>t.stop());},[]);
   const [live, setLive] = useState(false);
   async function add(files: FileList | null) {
     for (const f of Array.from(files ?? []).slice(0, 4 - images.length)) {
@@ -34,7 +36,7 @@ function Scanner() {
     }
   }
   async function camera() {
-    try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); if (video.current) { video.current.srcObject = s; await video.current.play(); setLive(true); } } catch { toast.error('Camera unavailable — upload a photo instead.'); }
+    try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); stream.current=s; if (video.current) { video.current.srcObject = s; await video.current.play(); setLive(true); } } catch { toast.error('Camera unavailable — upload a photo instead.'); }
   }
   function capture() {
     const v = video.current; if (!v) return;
@@ -52,15 +54,17 @@ function Scanner() {
       const path = images[0] ? await uploadPhoto(images[0]) : null;
       let plantId = target || null;
       if (asNew) { const p = await createPlant({ nickname: result.common_name, common_name: result.common_name, scientific_name: result.scientific_name, photo_url: path, health: result.health }); plantId = p.id; }
-      else if (plantId) await supabase.from('plants').update({ health: result.health }).eq('id', plantId);
-      await supabase.from('scans').insert({ plant_id: plantId, mode, image_url: path, result });
-      if (plantId) await supabase.from('activities').insert({ plant_id: plantId, type: 'scan', note: `Health scan: ${result.summary.slice(0, 80)}` });
+      else if (plantId) {const r=await supabase.from('plants').update({ health: result.health }).eq('id', plantId);if(r.error)throw r.error;}
+      const scan=await supabase.from('scans').insert({ plant_id: plantId, mode, image_url: path, result });
+      if(scan.error)throw scan.error;
+      if (plantId) {const activity=await supabase.from('activities').insert({ plant_id: plantId, type: 'scan', note: `Health scan: ${result.summary.slice(0, 80)}` });if(activity.error)throw activity.error;setTarget(plantId);}
       qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Scan saved');
     } catch (e) { toast.error((e as Error).message); }
   }
   async function makeTasks() {
     if (!result) return;
-    await supabase.from('tasks').insert(result.actions.slice(0, 5).map((a, i) => ({ plant_id: target || null, title: a, type: 'custom', due_date: dayAfter(i), priority: 'high' })));
+    const {error}=await supabase.from('tasks').insert(result.actions.slice(0, 5).map((a, i) => ({ plant_id: target || null, title: a, type: 'custom', due_date: dayAfter(i), priority: 'high' })));
+    if(error){toast.error(error.message);return;}
     qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Care tasks created');
   }
   return (

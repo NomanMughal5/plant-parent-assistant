@@ -26,8 +26,8 @@ function Settings() {
     if (a.error || b.error) { toast.error(a.error?.message ?? b.error?.message ?? 'Unable to save'); return; }
     qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Settings saved');
   }
-  function exportData() { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `plant-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); }
-  async function wipe() { if (prompt('Type DELETE to remove all plants, tasks and records') !== 'DELETE') return; for (const t of ['tasks', 'activities', 'scans', 'health_issues', 'growth_entries', 'plants'] as const) await supabase.from(t).delete().not('id', 'is', null); qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Data deleted'); nav({ to: '/dashboard' }); }
+  function exportData() { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url=URL.createObjectURL(blob);a.href = url; a.download = `plant-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+  async function wipe() { if (prompt('Type DELETE to remove all plants, tasks and records') !== 'DELETE') return; for (const t of ['tasks', 'activities', 'scans', 'health_issues', 'growth_entries', 'plants'] as const) {const {error}=await supabase.from(t).delete().not('id', 'is', null);if(error){toast.error(error.message);return;}} qc.invalidateQueries({ queryKey: ['collection'] }); toast.success('Data deleted'); nav({ to: '/dashboard' }); }
   const sel = 'h-10 w-full rounded-full border border-input bg-secondary px-4 text-xs';
   return <div className="mx-auto max-w-4xl px-4 py-8">
     <Heading eyebrow="Preferences" title="Settings"><Button onClick={save}>Save settings</Button></Heading>

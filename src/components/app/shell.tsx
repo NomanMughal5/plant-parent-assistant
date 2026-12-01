@@ -62,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {NAV.filter((_, i) => [0, 1, 2, 4, 5].includes(i)).map(([to, label, Icon]) => (
           <Link key={to} to={to} className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[10px] ${path.startsWith(to) ? 'bg-lime text-lime-foreground' : 'text-muted-foreground'}`}><Icon className="size-4" />{label.split(' ')[0]}</Link>
         ))}
+        <Popover><PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label="More pages"><LayoutGrid/></Button></PopoverTrigger><PopoverContent className="glass w-48 rounded-3xl">{NAV.filter((_,i)=>[3,6,7].includes(i)).map(([to,label,Icon])=><Link key={to} to={to} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm"><Icon className="size-4"/>{label}</Link>)}</PopoverContent></Popover>
       </nav>
     </div>
   );
